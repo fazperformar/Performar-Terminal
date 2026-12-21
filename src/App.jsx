@@ -3,6 +3,7 @@ import Header from "./components/Header";
 import { useCloudState } from "./hooks/useCloudState";
 import ProjectionScenarios from "./components/ProjectionScenarios";
 import TabNavigation from "./components/TabNavigation";
+import EquityStake from "./components/EquityStake";
 import React, {
   useState,
   useMemo,
@@ -2733,6 +2734,13 @@ export default function App() {
                 </div>
               </div>
             </div>
+          )}
+
+          {/* =======================================================
+              ABA 5: PARTICIPAÇÃO SOCIETÁRIA
+          ======================================================= */}
+          {activeTab === "equity" && (
+            <EquityStake formatUSD={formatUSD} isGuidedMode={isGuidedMode} />
           )}
         </div>
       </div>
