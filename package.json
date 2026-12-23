@@ -1,32 +1,18 @@
 {
-  "name": "react-typescript",
+  "name": "performar-terminal",
   "version": "1.0.0",
-  "description": "React and TypeScript example starter project",
-  "keywords": [
-    "typescript",
-    "react",
-    "starter"
-  ],
-  "main": "src/index.tsx",
+  "private": true,
+  "description": "Performar Terminal: planejamento financeiro e FIRE",
   "dependencies": {
+    "firebase": "12.10.0",
     "loader-utils": "3.2.1",
+    "lucide-react": "0.576.0",
     "react": "18.2.0",
     "react-dom": "18.2.0",
+    "react-is": "18.2.0",
     "react-scripts": "5.0.1",
     "recharts": "3.8.0",
-    "lucide-react": "0.576.0",
-    "react-is": "19.2.4",
-    "firebase": "12.10.0",
-    "npm": "11.11.0",
-    "install": "0.13.0",
-    "html2canvas": "1.4.1",
-    "jspdf": "4.2.0",
-    "framer-motion": "12.36.0"
-  },
-  "devDependencies": {
-    "@types/react": "18.2.38",
-    "@types/react-dom": "18.2.15",
-    "typescript": "4.4.4"
+    "tailwindcss": "3.4.19"
   },
   "scripts": {
     "start": "react-scripts start",
