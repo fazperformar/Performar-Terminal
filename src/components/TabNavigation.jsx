@@ -1,5 +1,5 @@
 import React, { memo } from "react";
-import { Globe, Target, Wallet, Zap } from "lucide-react";
+import { Globe, Target, Wallet, Zap, Briefcase } from "lucide-react";
 
 const TabNavigation = memo(function TabNavigation({ activeTab, setActiveTab }) {
   const tabs = [
@@ -7,6 +7,7 @@ const TabNavigation = memo(function TabNavigation({ activeTab, setActiveTab }) {
     { id: "fire", icon: Target, label: "2. PROJEÇÃO FIRE" },
     { id: "cashflow", icon: Wallet, label: "3. FLUXO DE CAIXA" },
     { id: "rebalance", icon: Zap, label: "4. APORTES INTELIGENTES" },
+    { id: "equity", icon: Briefcase, label: "5. PARTICIPAÇÃO SOCIETÁRIA" },
   ];
 
   return (

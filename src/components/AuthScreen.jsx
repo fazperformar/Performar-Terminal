@@ -18,7 +18,6 @@ import {
   signOut,
 } from "firebase/auth";
 import { auth, googleProvider } from "../firebase";
-import { resetCloudCache } from "../hooks/useCloudState";
 import { Globe, Mail, Lock, LogIn, UserPlus, Loader2, AlertCircle } from "lucide-react";
 
 // ---------- Contexto de usuário ----------
@@ -26,6 +25,9 @@ const AuthContext = createContext({ user: null, loading: true });
 export const useAuthUser = () => useContext(AuthContext);
 
 export async function signOutUser() {
+  // Carregado sob demanda pra não puxar o Firestore pra tela de login.
+  // Quando o usuário está logado o módulo já está carregado.
+  const { resetCloudCache } = await import("../hooks/useCloudState");
   resetCloudCache();
   await signOut(auth);
 }

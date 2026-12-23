@@ -1,0 +1,31 @@
+# Checa se o app compila antes de chegar na Vercel.
+# Roda em todo push e pull request. Mesmo Node da Vercel (24.x) e
+# CI=true, que faz aviso do ESLint virar erro, como no build da Vercel.
+name: Build
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Instalar dependências
+        run: npm install --no-audit --no-fund
+
+      - name: Build
+        run: npm run build
+        env:
+          CI: true
