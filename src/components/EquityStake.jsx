@@ -174,9 +174,9 @@ const EquityStake = memo(function EquityStake({ formatUSD, isGuidedMode }) {
         />
         <Kpi
           label="Ganho vs carteira"
-          value={formatUSD(a.ganhoVsCarteira)}
+          value={a.ganhoVsCarteira === null ? "n/d" : formatUSD(a.ganhoVsCarteira)}
           sub={`Na saída, em ${deal.anosSaida} ano(s)`}
-          tone={a.ganhoVsCarteira >= 0 ? "good" : "bad"}
+          tone={a.ganhoVsCarteira === null ? "bad" : a.ganhoVsCarteira >= 0 ? "good" : "bad"}
         />
         <Kpi
           label="Venda semanal mínima"
@@ -209,6 +209,12 @@ const EquityStake = memo(function EquityStake({ formatUSD, isGuidedMode }) {
 
       {/* ALERTAS */}
       <div className="space-y-2">
+        {a.semHorizonte && (
+          <Alerta tone="bad">
+            Preencha em <strong>Vender em</strong> quantos anos você pretende
+            vender a parte. Sem isso não dá para calcular o retorno.
+          </Alerta>
+        )}
         {pesoSaida !== null && pesoSaida > 3 && (
           <Alerta>
             <strong>O preço de venda manda no resultado.</strong> Vendendo
@@ -239,7 +245,7 @@ const EquityStake = memo(function EquityStake({ formatUSD, isGuidedMode }) {
             emergência antes de assinar.
           </Alerta>
         )}
-        {a.paybackMeses === null && (
+        {a.paybackMeses === null && !a.semHorizonte && (
           <Alerta>
             O dinheiro de volta só vem na venda: as distribuições não pagam a
             entrada dentro de {deal.anosSaida} ano(s).

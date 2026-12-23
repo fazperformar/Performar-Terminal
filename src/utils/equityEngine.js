@@ -66,7 +66,9 @@ export function lucroAnualNegocio(d, vendaSemanal = d.vendaSemanal) {
 export function fluxoMensal(d, vendaSemanal = d.vendaSemanal) {
   const pct = n(d.pct) / 100;
   const financiado = Math.min(n(d.financiado), n(d.preco));
-  const meses = Math.max(1, Math.round(n(d.anosSaida) * 12));
+  // horizonte vazio ou zero (ex.: campo apagado enquanto digita): sem fluxo
+  // depois da compra, e a TIR fica "n/d" em vez de um número absurdo
+  const meses = Math.max(0, Math.round(n(d.anosSaida) * 12));
   const parcela = parcelaPrice(financiado, d.jurosAno, d.prazoMeses);
   const prazo = Math.round(n(d.prazoMeses));
 
@@ -107,6 +109,8 @@ export function vpl(fluxos, taxaMes) {
 
 // TIR anual (%) por bisseção. null quando não há troca de sinal.
 export function tirAnual(fluxos) {
+  // sem pelo menos 1 mês depois da compra não há retorno anual que faça sentido
+  if (!Array.isArray(fluxos) || fluxos.length < 2) return null;
   let lo = -0.99;
   let hi = 1;
   let vLo = vpl(fluxos, lo);
@@ -131,6 +135,7 @@ const taxaMesDe = (anualPct) => Math.pow(1 + n(anualPct) / 100, 1 / 12) - 1;
 
 // Venda semanal mínima para o negócio render igual à régua.
 export function vendaMinimaParaRegua(d) {
+  if (Math.round(n(d.anosSaida) * 12) < 1) return null;
   const r = taxaMesDe(d.regua);
   const f = (v) => vpl(fluxoMensal(d, v).fluxos, r);
   let lo = n(d.equilibrioSemanal);
@@ -157,8 +162,10 @@ export function analisarParticipacao(d) {
   // valor, na data da saída, de fazer o negócio em vez de deixar o mesmo
   // dinheiro rendendo a régua (positivo = negócio ganha da carteira)
   const r = taxaMesDe(d.regua);
-  const ganhoVsCarteira =
-    vpl(fluxos, r) * Math.pow(1 + r, fluxos.length - 1);
+  const semHorizonte = fluxos.length < 2;
+  const ganhoVsCarteira = semHorizonte
+    ? null
+    : vpl(fluxos, r) * Math.pow(1 + r, fluxos.length - 1);
 
   // payback sem contar a venda
   let acum = fluxos[0];
@@ -198,6 +205,7 @@ export function analisarParticipacao(d) {
       : n(d.precoSaida);
 
   return {
+    semHorizonte,
     lucroNegocio,
     tirVendaPeloCusto,
     vendaMinimaPeloCusto,
