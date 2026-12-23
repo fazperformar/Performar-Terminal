@@ -6,9 +6,13 @@
 // ==========================================
 
 import { useState, useEffect, useRef } from "react";
-import { doc, setDoc, onSnapshot } from "firebase/firestore";
+import { doc, setDoc, onSnapshot, getFirestore } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
-import { db, auth } from "../firebase";
+import app, { auth } from "../firebase";
+
+// O Firestore nasce aqui, e não no firebase.js, pra ficar fora do arquivo
+// da tela de login (só é usado depois de entrar).
+const db = getFirestore(app);
 
 let cloudCache = null;
 let cloudLoaded = false;
