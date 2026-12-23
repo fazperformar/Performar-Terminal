@@ -4,6 +4,12 @@ import { useCloudState } from "./hooks/useCloudState";
 import ProjectionScenarios from "./components/ProjectionScenarios";
 import TabNavigation from "./components/TabNavigation";
 import EquityStake from "./components/EquityStake";
+import {
+  CONTAS,
+  contaDoAtivo,
+  resumoPorConta,
+  RENDA_COMO_SALARIO,
+} from "./utils/accountEngine";
 import React, {
   useState,
   useMemo,
@@ -610,6 +616,13 @@ export default function App() {
     1300,
     "fp_new_aporte"
   );
+  // Em qual conta mora cada ativo (Roth ou Individual) e quanto ainda cabe
+  // na Roth este ano (0 = não checar)
+  const [assetAccounts, setAssetAccounts] = useCloudState(
+    {},
+    "fp_asset_accounts"
+  );
+  const [rothSpace, setRothSpace] = useCloudState(0, "fp_roth_space");
 
   // Funções Auxiliares UI
   const [curYearStr, curMonthStr] = currentMonth.split("-");
@@ -931,6 +944,11 @@ export default function App() {
       }))
       .sort((a, b) => b.suggestedBuy - a.suggestedBuy);
   }, [allocations, currentBalances, newRebalanceAporte, macroData.fearGreed]);
+
+  const accountSummary = useMemo(
+    () => resumoPorConta(rebalancePlan, assetAccounts, rothSpace),
+    [rebalancePlan, assetAccounts, rothSpace]
+  );
 
   const expensesByCategory = useMemo(() => {
     const map = {};
@@ -2606,6 +2624,100 @@ export default function App() {
                   </div>
                 </div>
 
+                {rebalancePlan.length > 0 && (
+                  <div className="mb-8 space-y-3">
+                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">
+                      Onde comprar este aporte
+                    </p>
+                    <div
+                      className={`grid grid-cols-1 gap-4 ${
+                        accountSummary.total.brasil.ativos.length > 0
+                          ? "md:grid-cols-3"
+                          : "md:grid-cols-2"
+                      }`}
+                    >
+                      {["roth", "individual", "brasil"]
+                        .filter(
+                          (c) =>
+                            c !== "brasil" ||
+                            accountSummary.total.brasil.ativos.length > 0
+                        )
+                        .map((c) => {
+                          const t = accountSummary.total[c];
+                          return (
+                            <div
+                              key={c}
+                              className="bg-[#0d1117] p-5 rounded-2xl border border-slate-800 shadow-inner"
+                            >
+                              <p
+                                className={`text-[9px] font-black uppercase tracking-widest mb-1 ${CONTAS[c].cor}`}
+                              >
+                                {CONTAS[c].nome}
+                              </p>
+                              <p className="text-2xl font-black text-white font-mono tracking-tighter">
+                                {formatUSD(t.comprar)}
+                              </p>
+                              <p className="text-[10px] text-slate-500 font-bold mt-1">
+                                Saldo hoje: {formatUSD(t.saldo)} ·{" "}
+                                {t.ativos.length} ativo(s)
+                              </p>
+                              {c === "roth" && (
+                                <div className="mt-3 flex items-center gap-2 bg-[#161b22] border border-slate-800 rounded-xl px-3 py-2 focus-within:border-purple-500/50">
+                                  <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest shrink-0">
+                                    Ainda cabe este ano
+                                  </span>
+                                  <span className="text-slate-600 font-mono text-sm">
+                                    $
+                                  </span>
+                                  <input
+                                    type="number"
+                                    value={rothSpace || ""}
+                                    onChange={(e) =>
+                                      setRothSpace(Number(e.target.value))
+                                    }
+                                    className="w-full bg-transparent text-white font-mono text-sm font-black outline-none placeholder-slate-700"
+                                    placeholder="opcional"
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                    </div>
+
+                    {accountSummary.excessoRoth > 0 && (
+                      <div className="flex items-start gap-3 bg-red-500/10 border border-red-500/30 p-3.5 rounded-2xl">
+                        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-red-400" />
+                        <p className="text-xs text-red-100/90 leading-relaxed font-medium">
+                          <strong>A Roth não comporta tudo:</strong> o plano
+                          põe {formatUSD(accountSummary.total.roth.comprar)}{" "}
+                          nela, mas só cabem{" "}
+                          {formatUSD(accountSummary.espacoRoth)} este ano.
+                          Passe {formatUSD(accountSummary.excessoRoth)} para
+                          ativos da Individual ou deixe o excedente para quando
+                          abrir o limite do ano que vem.
+                        </p>
+                      </div>
+                    )}
+
+                    {accountSummary.ineficientes.length > 0 && (
+                      <div className="flex items-start gap-3 bg-amber-500/10 border border-amber-500/30 p-3.5 rounded-2xl">
+                        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
+                        <p className="text-xs text-amber-100/90 leading-relaxed font-medium">
+                          <strong>
+                            {accountSummary.ineficientes
+                              .map((k) => masterAssets[k].ticker)
+                              .join(", ")}
+                        </strong>{" "}
+                          na Individual: a renda desses ativos é tributada como
+                          salário todo ano. Na Roth ela cresce sem imposto. Se
+                          for caixa que você vai usar logo, pode ficar.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {rebalancePlan.length === 0 ? (
                   <div className="text-center py-16 bg-[#0d1117] rounded-2xl border border-slate-800 border-dashed">
                     <div className="w-16 h-16 bg-slate-800/50 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -2631,6 +2743,9 @@ export default function App() {
                             Saldo Atual na Corretora ($)
                           </th>
                           <th className="px-6 py-4 font-black text-center">
+                            Conta
+                          </th>
+                          <th className="px-6 py-4 font-black text-center">
                             Alvo %
                           </th>
                           <th className="px-6 py-4 font-black text-right text-emerald-400">
@@ -2642,6 +2757,7 @@ export default function App() {
                         {rebalancePlan.map((item) => {
                           const TrendIcon = item.trend.icon;
                           const isBuying = item.suggestedBuy > 0;
+                          const conta = contaDoAtivo(item.key, assetAccounts);
                           return (
                             <tr
                               key={item.key}
@@ -2698,6 +2814,43 @@ export default function App() {
                                 </div>
                               </td>
                               <td className="px-6 py-4 text-center">
+                                {conta === "brasil" ? (
+                                  <span className="text-[9px] font-black uppercase tracking-widest text-emerald-300 bg-emerald-500/10 px-3 py-1.5 rounded-lg">
+                                    Brasil
+                                  </span>
+                                ) : (
+                                  <div className="inline-flex bg-[#0d1117] border border-slate-700 rounded-lg p-0.5">
+                                    {["roth", "individual"].map((c) => (
+                                      <button
+                                        key={c}
+                                        onClick={() =>
+                                          setAssetAccounts((prev) => ({
+                                            ...(prev || {}),
+                                            [item.key]: c,
+                                          }))
+                                        }
+                                        className={`px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-widest transition-colors ${
+                                          conta === c
+                                            ? c === "roth"
+                                              ? "bg-purple-600 text-white"
+                                              : "bg-blue-600 text-white"
+                                            : "text-slate-500 hover:text-slate-300"
+                                        }`}
+                                      >
+                                        {CONTAS[c].curto}
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                                {conta === "individual" &&
+                                  RENDA_COMO_SALARIO[item.key] &&
+                                  item.key !== "sgov" && (
+                                    <p className="text-[8px] text-amber-400/80 font-bold uppercase tracking-widest mt-1.5">
+                                      {RENDA_COMO_SALARIO[item.key]}: melhor na Roth
+                                    </p>
+                                  )}
+                              </td>
+                              <td className="px-6 py-4 text-center">
                                 <span className="bg-[#0d1117] text-slate-300 px-3 py-1.5 rounded-lg font-mono text-xs border border-slate-700 font-black shadow-inner">
                                   {(item.targetPct * 100).toFixed(0)}%
                                 </span>
@@ -2708,6 +2861,13 @@ export default function App() {
                                     <ShoppingCart className="w-4 h-4 mr-2 opacity-80" />{" "}
                                     + {formatUSD(item.suggestedBuy)}
                                   </span>
+                                ) : null}
+                                {isBuying ? (
+                                  <p
+                                    className={`text-[9px] font-black uppercase tracking-widest mt-1.5 ${CONTAS[conta].cor}`}
+                                  >
+                                    na {CONTAS[conta].curto}
+                                  </p>
                                 ) : (
                                   <span className="text-slate-600 font-black text-xs uppercase tracking-widest bg-slate-800/30 px-3 py-1.5 rounded-lg">
                                     Aguardar
@@ -2729,7 +2889,10 @@ export default function App() {
                     vender (o que gera impostos). Ele pega o seu dinheiro novo e
                     direciona matematicamente para os ativos que ficaram para
                     trás na sua carteira, forçando-a de volta ao equilíbrio
-                    original da forma mais barata possível.
+                    original da forma mais barata possível. Cada ativo mora numa
+                    conta só: assim você evita wash sale entre contas (vender
+                    com prejuízo numa e recomprar na outra em até 30 dias anula
+                    o prejuízo).
                   </p>
                 </div>
               </div>
